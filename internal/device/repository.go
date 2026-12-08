@@ -13,8 +13,6 @@ import (
 	"pulse/internal/database"
 )
 
-var ErrOrgNotFound = errors.New("org not found")
-
 type DBTX interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
@@ -44,6 +42,9 @@ func (r *Repository) Create(ctx context.Context, d *Device) error {
 
 	err := r.conn(ctx).QueryRow(ctx, query, d.OrgID, d.Name, d.Platform).
 		Scan(&d.ID, &d.Status, &d.CreatedAt)
+	if isUniqueViolation(err, "devices_org_id_name_key") {
+		return ErrNameTaken
+	}
 	if err != nil {
 		return fmt.Errorf("insert device: %w", err)
 	}
@@ -72,4 +73,9 @@ func (r *Repository) CountByOrg(ctx context.Context, orgID uuid.UUID) (int, erro
 		return 0, fmt.Errorf("count devices: %w", err)
 	}
 	return count, nil
+}
+
+func isUniqueViolation(err error, constraint string) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == constraint
 }
