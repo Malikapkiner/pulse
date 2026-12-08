@@ -17,6 +17,7 @@ func NewHandler(svc *Service) *Handler {
 
 func (h *Handler) Register(r fiber.Router) {
 	r.Post("/orgs/:orgID/devices", h.create)
+	r.Get("/orgs/:orgID/devices",h.getAll)
 }
 
 func (h *Handler) create(c fiber.Ctx) error {
@@ -35,4 +36,16 @@ func (h *Handler) create(c fiber.Ctx) error {
 		return err
 	}
 	return c.Status(fiber.StatusCreated).JSON(toResponse(d))
+}
+
+func (h *Handler) getAll(c fiber.Ctx) error{
+	orgId, err := uuid.Parse(c.Params("orgID"))
+	if err != nil{
+		return invalidInput("orgId id must be a valid UUID")
+	}
+	devices, err := h.service.GetAll(c, orgId)
+	if err!=nil {
+		return err
+	}
+	return c.Status(200).JSON(toResponseList(devices))
 }

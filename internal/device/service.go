@@ -51,3 +51,11 @@ func (s *Service) Create(ctx context.Context, orgID uuid.UUID, name, platform st
 	}
 	return d, nil
 }
+
+func (s *Service) GetAll(ctx context.Context, orgId uuid.UUID) ([]Device, error){
+	devices, err := s.repo.GetAllByOrg(ctx, orgId)
+	if err != nil {
+		return nil, ErrOrgNotFound
+	}
+	return devices, err
+}

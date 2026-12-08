@@ -30,3 +30,11 @@ func toResponse(d *Device) deviceResponse {
 		CreatedAt:  d.CreatedAt,
 	}
 }
+
+func toResponseList(devices []Device) []deviceResponse {
+	resp := make([]deviceResponse, 0, len(devices))
+	for i := range devices {
+		resp = append(resp, toResponse(&devices[i]))
+	}
+	return resp
+}

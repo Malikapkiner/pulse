@@ -79,3 +79,17 @@ func isUniqueViolation(err error, constraint string) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == constraint
 }
+
+func (r *Repository) GetAllByOrg(ctx context.Context, orgId uuid.UUID) ([]Device,error){
+	const query = `SELECT * FROM devices where org_id = $1`
+	
+	rows, err := r.conn(ctx).Query(ctx, query, orgId)
+	if err != nil{
+		return nil, fmt.Errorf("list devices: %w",err)
+	}
+	devices, err := pgx.CollectRows(rows, pgx.RowToStructByName[Device])
+	if err != nil{
+		return nil, fmt.Errorf("scan devices: %w",err)
+	}
+	return devices, err
+}
