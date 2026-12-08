@@ -1,0 +1,11 @@
+/server
+/migrate
+*.test
+*.out
+
+.DS_Store
+.idea/
+.vscode/
+
+drafts.md
+*.pdf
