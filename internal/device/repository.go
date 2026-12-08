@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -147,3 +148,19 @@ func (r *Repository) UpdateLastSeen(ctx context.Context, orgId uuid.UUID, device
 	}
 	return device, nil
 }	
+
+func (r *Repository) SetDeviceToOffline(ctx context.Context, after time.Duration)(int64, error){
+	//last seen < now - offline_after 
+	const query = `UPDATE devices 
+	SET status = 'offline'
+	WHERE status = 'online' AND last_seen_at < now() - make_interval(secs => $1)
+	`
+
+	result, err := r.conn(ctx).Exec(ctx,query,after.Seconds())
+	if err != nil {
+		return 0, fmt.Errorf("mark stale devices offline: %w", err)
+	}
+
+	return result.RowsAffected(), nil
+
+}

@@ -6,7 +6,10 @@ import (
 	"log"
 	"log/slog"
 	"os"
+	"os/signal"
 	"strconv"
+	"sync"
+	"syscall"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/recover"
@@ -27,8 +30,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	ctx := context.Background()
+	
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	pool, err := database.NewPostgresPool(ctx, cfg.Database.DSN())
 	if err != nil {
@@ -40,12 +44,22 @@ func main() {
 	txManager := database.NewTxManager(pool)
 	deviceService := device.NewService(deviceRepo, txManager, cfg.Device.MaxPerOrg)
 
+	worker := device.NewDeviceWorker(deviceRepo, cfg.Device.OfflineAfter, cfg.Device.CheckInterval)
+	var wg sync.WaitGroup
+	wg.Go(func() { worker.Run(ctx) })
+
 	app := fiber.New(fiber.Config{ErrorHandler: httpx.ErrorHandler})
 	app.Use(httpx.RequestLogger())
 	app.Use(recover.New(recover.Config{PanicHandler: httpx.PanicHandler}))
 	device.NewHandler(deviceService).Register(app)
 
-	if err := app.Listen(":" + strconv.Itoa(cfg.Server.Port)); err != nil {
-		log.Fatal(err)
+	if err := app.Listen(":"+strconv.Itoa(cfg.Server.Port), fiber.ListenConfig{
+		GracefulContext: ctx,
+	}); err != nil {
+		slog.Error("server stopped", "error", err)
 	}
+
+	stop()
+	wg.Wait()
+	slog.Info("shutdown complete")
 }

@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -44,6 +45,8 @@ func (d DatabaseConfig) DSN() string {
 
 type DeviceConfig struct {
 	MaxPerOrg int `yaml:"max_per_org"`
+	OfflineAfter time.Duration `yaml:"offline_after"`
+	CheckInterval time.Duration `yaml:"check_interval"`
 }
 
 // Load reads the YAML config file at path and validates it.

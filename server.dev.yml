@@ -11,3 +11,5 @@ database:
 
 device:
   max_per_org: 5
+  offline_after: 60s
+  check_interval: 10s
