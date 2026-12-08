@@ -1,0 +1,6 @@
+.git
+server
+migrate
+*.pdf
+drafts.md
+.DS_Store
