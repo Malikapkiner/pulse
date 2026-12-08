@@ -87,5 +87,11 @@ func (c Config) validate() error {
 	if c.Device.MaxPerOrg <= 0 {
 		errs = append(errs, errors.New("device.max_per_org must be positive"))
 	}
+	if c.Device.OfflineAfter <= 0 {
+		errs = append(errs, errors.New("device.offline_after must be positive"))
+	}
+	if c.Device.CheckInterval <= 0 {
+		errs = append(errs, errors.New("device.check_interval must be positive"))
+	}
 	return errors.Join(errs...)
 }
