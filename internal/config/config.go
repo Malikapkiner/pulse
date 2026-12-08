@@ -44,8 +44,8 @@ func (d DatabaseConfig) DSN() string {
 }
 
 type DeviceConfig struct {
-	MaxPerOrg int `yaml:"max_per_org"`
-	OfflineAfter time.Duration `yaml:"offline_after"`
+	MaxPerOrg     int           `yaml:"max_per_org"`
+	OfflineAfter  time.Duration `yaml:"offline_after"`
 	CheckInterval time.Duration `yaml:"check_interval"`
 }
 

@@ -17,10 +17,10 @@ func NewHandler(svc *Service) *Handler {
 
 func (h *Handler) Register(r fiber.Router) {
 	r.Post("/orgs/:orgID/devices", h.create)
-	r.Get("/orgs/:orgID/devices",h.getAll)
-	r.Get("/orgs/:orgID/devices/:deviceID",h.getById)
+	r.Get("/orgs/:orgID/devices", h.getAll)
+	r.Get("/orgs/:orgID/devices/:deviceID", h.getById)
 	r.Delete("/orgs/:orgID/devices/:deviceID", h.deleteByID)
-	r.Post("/orgs/:orgID/devices/:deviceID/heartbeat",h.heartbeat)
+	r.Post("/orgs/:orgID/devices/:deviceID/heartbeat", h.heartbeat)
 }
 
 func (h *Handler) create(c fiber.Ctx) error {
@@ -41,30 +41,30 @@ func (h *Handler) create(c fiber.Ctx) error {
 	return c.Status(fiber.StatusCreated).JSON(toResponse(d))
 }
 
-func (h *Handler) getAll(c fiber.Ctx) error{
+func (h *Handler) getAll(c fiber.Ctx) error {
 	orgId, err := uuid.Parse(c.Params("orgID"))
-	if err != nil{
+	if err != nil {
 		return invalidInput("orgId id must be a valid UUID")
 	}
 	devices, err := h.service.GetAll(c.Context(), orgId)
-	if err!=nil {
+	if err != nil {
 		return err
 	}
 	return c.Status(200).JSON(toResponseList(devices))
 }
 
-func (h *Handler) getById(c fiber.Ctx)error{
+func (h *Handler) getById(c fiber.Ctx) error {
 	orgId, err := uuid.Parse(c.Params("orgID"))
-	if err != nil{
+	if err != nil {
 		return invalidInput("orgId id must be a valid UUID")
 	}
 	deviceId, err := uuid.Parse(c.Params("deviceID"))
-	if err != nil{
+	if err != nil {
 		return invalidInput("orgId id must be a valid UUID")
 	}
 
 	device, err := h.service.GetById(c.Context(), orgId, deviceId)
-	if err !=nil{
+	if err != nil {
 		return err
 	}
 	return c.Status(200).JSON(toResponse(device))
@@ -95,8 +95,8 @@ func (h *Handler) heartbeat(c fiber.Ctx) error {
 	if err != nil {
 		return invalidInput("deviceID must be a valid UUID")
 	}
-	device, err := h.service.Heartbeat(c.Context(), orgID,deviceID)
-	if err != nil{
+	device, err := h.service.Heartbeat(c.Context(), orgID, deviceID)
+	if err != nil {
 		return err
 	}
 	return c.Status(200).JSON(toResponse(device))

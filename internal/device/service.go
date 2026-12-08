@@ -52,18 +52,18 @@ func (s *Service) Create(ctx context.Context, orgID uuid.UUID, name, platform st
 	return d, nil
 }
 
-func (s *Service) GetAll(ctx context.Context, orgId uuid.UUID) ([]Device, error){
+func (s *Service) GetAll(ctx context.Context, orgId uuid.UUID) ([]Device, error) {
 	return s.repo.GetAllByOrg(ctx, orgId)
 }
 
-func (s *Service) GetById(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID) (*Device, error){
-		return s.repo.GetById(ctx, orgId, deviceId)
+func (s *Service) GetById(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID) (*Device, error) {
+	return s.repo.GetById(ctx, orgId, deviceId)
 }
 
 func (s *Service) DeleteByID(ctx context.Context, orgID, deviceID uuid.UUID) error {
 	return s.repo.DeleteByID(ctx, orgID, deviceID)
 }
 
-func (s *Service) Heartbeat(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID) (*Device, error){
+func (s *Service) Heartbeat(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID) (*Device, error) {
 	return s.repo.UpdateLastSeen(ctx, orgId, deviceId)
 }

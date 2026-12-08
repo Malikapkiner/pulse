@@ -81,29 +81,28 @@ func isUniqueViolation(err error, constraint string) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == constraint
 }
 
-func (r *Repository) GetAllByOrg(ctx context.Context, orgId uuid.UUID) ([]Device,error){
+func (r *Repository) GetAllByOrg(ctx context.Context, orgId uuid.UUID) ([]Device, error) {
 	const query = `SELECT id, org_id, name, platform, status, last_seen_at, created_at FROM devices where org_id = $1`
-	
+
 	rows, err := r.conn(ctx).Query(ctx, query, orgId)
-	if err != nil{
-		return nil, fmt.Errorf("list devices: %w",err)
+	if err != nil {
+		return nil, fmt.Errorf("list devices: %w", err)
 	}
 	devices, err := pgx.CollectRows(rows, pgx.RowToStructByName[Device])
-	if err != nil{
-		return nil, fmt.Errorf("scan devices: %w",err)
+	if err != nil {
+		return nil, fmt.Errorf("scan devices: %w", err)
 	}
 	return devices, err
 }
 
-func (r *Repository) GetById(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID)(*Device, error){
+func (r *Repository) GetById(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID) (*Device, error) {
 	const query = `SELECT id, org_id, name, platform, status, last_seen_at, created_at FROM devices where org_id = $1 and id = $2`
-
 
 	rows, err := r.conn(ctx).Query(ctx, query, orgId, deviceId)
 	if err != nil {
 		return nil, fmt.Errorf("get device: %w", err)
 	}
-	
+
 	device, err := pgx.CollectOneRow(rows, pgx.RowToAddrOfStructByName[Device])
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrDeviceNotFound
@@ -127,7 +126,7 @@ func (r *Repository) DeleteByID(ctx context.Context, orgID, deviceID uuid.UUID) 
 	return nil
 }
 
-func (r *Repository) UpdateLastSeen(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID)(*Device,error){
+func (r *Repository) UpdateLastSeen(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID) (*Device, error) {
 	const query = `UPDATE devices
 	SET last_seen_at = now(), status = 'online'
 	WHERE org_id = $1 AND id = $2
@@ -147,16 +146,16 @@ func (r *Repository) UpdateLastSeen(ctx context.Context, orgId uuid.UUID, device
 		return nil, fmt.Errorf("heartbeat device: %w", err)
 	}
 	return device, nil
-}	
+}
 
-func (r *Repository) SetDeviceToOffline(ctx context.Context, after time.Duration)(int64, error){
-	//last seen < now - offline_after 
+func (r *Repository) SetDeviceToOffline(ctx context.Context, after time.Duration) (int64, error) {
+	//last seen < now - offline_after
 	const query = `UPDATE devices 
 	SET status = 'offline'
 	WHERE status = 'online' AND last_seen_at < now() - make_interval(secs => $1)
 	`
 
-	result, err := r.conn(ctx).Exec(ctx,query,after.Seconds())
+	result, err := r.conn(ctx).Exec(ctx, query, after.Seconds())
 	if err != nil {
 		return 0, fmt.Errorf("mark stale devices offline: %w", err)
 	}
