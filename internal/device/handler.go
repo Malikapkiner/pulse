@@ -49,3 +49,20 @@ func (h *Handler) getAll(c fiber.Ctx) error{
 	}
 	return c.Status(200).JSON(toResponseList(devices))
 }
+
+func (h *Handler) getById(c fiber.Ctx)error{
+	orgId, err := uuid.Parse(c.Params("orgID"))
+	if err != nil{
+		return invalidInput("orgId id must be a valid UUID")
+	}
+	deviceId, err := uuid.Parse(c.Params("deviceID"))
+	if err != nil{
+		return invalidInput("orgId id must be a valid UUID")
+	}
+
+	device, err := h.service.GetById(c, orgId, deviceId)
+	if err !=nil{
+		return err
+	}
+	return c.Status(200).JSON(toResponse(device))
+}

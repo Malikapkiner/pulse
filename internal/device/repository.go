@@ -81,7 +81,7 @@ func isUniqueViolation(err error, constraint string) bool {
 }
 
 func (r *Repository) GetAllByOrg(ctx context.Context, orgId uuid.UUID) ([]Device,error){
-	const query = `SELECT * FROM devices where org_id = $1`
+	const query = `SELECT id, org_id, name, platform, status, last_seen_at, created_at FROM devices where org_id = $1`
 	
 	rows, err := r.conn(ctx).Query(ctx, query, orgId)
 	if err != nil{
@@ -92,4 +92,23 @@ func (r *Repository) GetAllByOrg(ctx context.Context, orgId uuid.UUID) ([]Device
 		return nil, fmt.Errorf("scan devices: %w",err)
 	}
 	return devices, err
+}
+
+func (r *Repository) GetById(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID)(*Device, error){
+	const query = `SELECT id, org_id, name, platform, status, last_seen_at, created_at FROM devices where org_id = $1 and id = $2`
+
+
+	rows, err := r.conn(ctx).Query(ctx, query, orgId, deviceId)
+	if err != nil {
+		return nil, fmt.Errorf("get device: %w", err)
+	}
+	
+	device, err := pgx.CollectOneRow(rows, pgx.RowToAddrOfStructByName[Device])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrDeviceNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get device: %w", err)
+	}
+	return device, nil
 }
