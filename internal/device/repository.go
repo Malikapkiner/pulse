@@ -112,3 +112,16 @@ func (r *Repository) GetById(ctx context.Context, orgId uuid.UUID, deviceId uuid
 	}
 	return device, nil
 }
+
+func (r *Repository) DeleteByID(ctx context.Context, orgID, deviceID uuid.UUID) error {
+	const query = `DELETE FROM devices WHERE org_id = $1 AND id = $2`
+
+	tag, err := r.conn(ctx).Exec(ctx, query, orgID, deviceID)
+	if err != nil {
+		return fmt.Errorf("delete device: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrDeviceNotFound
+	}
+	return nil
+}

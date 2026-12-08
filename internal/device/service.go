@@ -59,3 +59,7 @@ func (s *Service) GetAll(ctx context.Context, orgId uuid.UUID) ([]Device, error)
 func (s *Service) GetById(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID) (*Device, error){
 		return s.repo.GetById(ctx, orgId, deviceId)
 }
+
+func (s *Service) DeleteByID(ctx context.Context, orgID, deviceID uuid.UUID) error {
+	return s.repo.DeleteByID(ctx, orgID, deviceID)
+}
