@@ -125,3 +125,25 @@ func (r *Repository) DeleteByID(ctx context.Context, orgID, deviceID uuid.UUID) 
 	}
 	return nil
 }
+
+func (r *Repository) UpdateLastSeen(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID)(*Device,error){
+	const query = `UPDATE devices
+	SET last_seen_at = now(), status = 'online'
+	WHERE org_id = $1 AND id = $2
+	RETURNING id, org_id, name, platform, status, last_seen_at, created_at
+	`
+
+	rows, err := r.conn(ctx).Query(ctx, query, orgId, deviceId)
+	if err != nil {
+		return nil, fmt.Errorf("heartbeat device: %w", err)
+	}
+
+	device, err := pgx.CollectOneRow(rows, pgx.RowToAddrOfStructByName[Device])
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrDeviceNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("heartbeat device: %w", err)
+	}
+	return device, nil
+}	

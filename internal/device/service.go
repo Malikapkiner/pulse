@@ -63,3 +63,7 @@ func (s *Service) GetById(ctx context.Context, orgId uuid.UUID, deviceId uuid.UU
 func (s *Service) DeleteByID(ctx context.Context, orgID, deviceID uuid.UUID) error {
 	return s.repo.DeleteByID(ctx, orgID, deviceID)
 }
+
+func (s *Service) Heartbeat(ctx context.Context, orgId uuid.UUID, deviceId uuid.UUID) (*Device, error){
+	return s.repo.UpdateLastSeen(ctx, orgId, deviceId)
+}
