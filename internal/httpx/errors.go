@@ -2,7 +2,6 @@ package httpx
 
 import (
 	"errors"
-	"log/slog"
 	"net/http"
 	"strings"
 
@@ -32,15 +31,6 @@ func ErrorHandler(c fiber.Ctx, err error) error {
 	case errors.As(err, &fiberErr):
 		status, message = fiberErr.Code, fiberErr.Message
 		code = strings.ToLower(strings.ReplaceAll(http.StatusText(status), " ", "_"))
-	}
-
-	if status >= fiber.StatusInternalServerError {
-		slog.Error("request failed",
-			"method", c.Method(),
-			"path", c.Path(),
-			"status", status,
-			"error", err,
-		)
 	}
 
 	return c.Status(status).JSON(errorResponse{Error: errorBody{Code: code, Message: message}})

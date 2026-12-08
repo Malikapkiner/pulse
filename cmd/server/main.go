@@ -4,6 +4,8 @@ import (
 	"context"
 	"flag"
 	"log"
+	"log/slog"
+	"os"
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
@@ -16,6 +18,8 @@ import (
 )
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+
 	configPath := flag.String("config", "server.dev.yml", "path to the YAML config file")
 	flag.Parse()
 
@@ -37,6 +41,7 @@ func main() {
 	deviceService := device.NewService(deviceRepo, txManager, cfg.Device.MaxPerOrg)
 
 	app := fiber.New(fiber.Config{ErrorHandler: httpx.ErrorHandler})
+	app.Use(httpx.RequestLogger())
 	app.Use(recover.New(recover.Config{PanicHandler: httpx.PanicHandler}))
 	device.NewHandler(deviceService).Register(app)
 
