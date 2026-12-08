@@ -1,0 +1,75 @@
+package device
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"pulse/internal/database"
+)
+
+var ErrOrgNotFound = errors.New("org not found")
+
+type DBTX interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+type Repository struct {
+	pool *pgxpool.Pool
+}
+
+func NewRepository(pool *pgxpool.Pool) *Repository {
+	return &Repository{pool: pool}
+}
+
+func (r *Repository) conn(ctx context.Context) DBTX {
+	if tx, ok := database.TxFromContext(ctx); ok {
+		return tx
+	}
+	return r.pool
+}
+
+func (r *Repository) Create(ctx context.Context, d *Device) error {
+	const query = `
+		INSERT INTO devices (org_id, name, platform)
+		VALUES ($1, $2, $3)
+		RETURNING id, status, created_at`
+
+	err := r.conn(ctx).QueryRow(ctx, query, d.OrgID, d.Name, d.Platform).
+		Scan(&d.ID, &d.Status, &d.CreatedAt)
+	if err != nil {
+		return fmt.Errorf("insert device: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) LockOrg(ctx context.Context, orgID uuid.UUID) error {
+	const query = `SELECT id FROM orgs WHERE id = $1 FOR UPDATE`
+
+	var id uuid.UUID
+	err := r.conn(ctx).QueryRow(ctx, query, orgID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrOrgNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("lock org: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) CountByOrg(ctx context.Context, orgID uuid.UUID) (int, error) {
+	const query = `SELECT count(*) FROM devices WHERE org_id = $1`
+
+	var count int
+	if err := r.conn(ctx).QueryRow(ctx, query, orgID).Scan(&count); err != nil {
+		return 0, fmt.Errorf("count devices: %w", err)
+	}
+	return count, nil
+}
