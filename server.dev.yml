@@ -1,0 +1,13 @@
+server:
+  port: 8080
+
+database:
+  host: localhost
+  port: 5432
+  user: admin
+  password: admin123
+  name: pulse_db
+  sslmode: disable
+
+device:
+  max_per_org: 5
